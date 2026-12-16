@@ -18,7 +18,8 @@ Dictionary order is part of the protocol. Do not reorder or remove words; only a
 
 ## UI behaviour (as requested by the owner)
 - Black screen, off-black input box, RECEIVE and TRANSMIT buttons, small ID / QUICK / MIC / LOG / SET strip.
-- TRANSMIT or RECEIVE drops a black curtain over the control panel; the camera viewer (thin red frame), zoom bar and incoming message line stay visible. Tap the curtain to lift it.
+- TRANSMIT drops a black curtain over the control panel; the camera viewer (thin red frame), zoom bar and incoming message line stay visible. Tap the curtain to lift it.
+- RECEIVE only turns the camera on in the viewer. No curtain, the main screen stays as is. The button reads RECEIVING (red) while the camera is live.
 - During transmit the camera is closed and the torch blinks; after a one-shot transmission the curtain lifts automatically and the camera starts receiving. With Repeat on, the curtain stays down until STOP.
 - The input box does not hide when the background is tapped (removed on request).
 - Screen dims to minimum brightness on open (setting), stays awake.

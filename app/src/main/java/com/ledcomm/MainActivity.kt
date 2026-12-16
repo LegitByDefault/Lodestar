@@ -110,6 +110,7 @@ class MainActivity : Activity(), Receiver.Callback {
     private lateinit var input: EditText
     private lateinit var estView: TextView
     private lateinit var stopView: TextView
+    private lateinit var rxBtn: TextView
 
     private val ui = Handler(Looper.getMainLooper())
     private var curtainDown = false
@@ -309,11 +310,11 @@ class MainActivity : Activity(), Receiver.Callback {
 
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        val rx = bigButton("RECEIVE") { doReceive() }
+        rxBtn = bigButton("RECEIVE") { doReceive() }
         val tx = bigButton("TRANSMIT") { doTransmit() }
         val l1 = LinearLayout.LayoutParams(0, dp(56), 1f)
         l1.rightMargin = dp(6)
-        row.addView(rx, l1)
+        row.addView(rxBtn, l1)
         row.addView(tx, LinearLayout.LayoutParams(0, dp(56), 1f))
         val rlp = LinearLayout.LayoutParams(-1, -2)
         rlp.topMargin = dp(6)
@@ -460,7 +461,6 @@ class MainActivity : Activity(), Receiver.Callback {
             return
         }
         if (txActive) abortTx()
-        dropCurtain()
         beginReceive()
     }
 
@@ -490,6 +490,8 @@ class MainActivity : Activity(), Receiver.Callback {
         wantReceive = true
         rxRetries = 0
         statusView.text = "starting camera..."
+        rxBtn.text = "RECEIVING"
+        rxBtn.setTextColor(Color.rgb(200, 50, 50))
         receiver.start()
         ui.removeCallbacks(watchdog)
         ui.postDelayed(watchdog, 2500)
@@ -499,6 +501,8 @@ class MainActivity : Activity(), Receiver.Callback {
         receiver.stop()
         viewer.setFrame(null, -1f, -1f, false)
         statusView.text = ""
+        rxBtn.text = "RECEIVE"
+        rxBtn.setTextColor(Color.rgb(176, 176, 176))
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
