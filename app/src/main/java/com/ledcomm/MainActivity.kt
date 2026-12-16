@@ -18,7 +18,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.ClipDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -115,6 +118,8 @@ class MainActivity : Activity(), Receiver.Callback {
     private var pendingReceive = false
     private var lastTx: BooleanArray? = null
     private var repeatRunnable: Runnable? = null
+    private var paused = false
+    private var rxRetries = 0
 
     // ------------------------------------------------------------------ helpers
 
@@ -161,12 +166,15 @@ class MainActivity : Activity(), Receiver.Callback {
 
     override fun onPause() {
         super.onPause()
+        paused = true
+        ui.removeCallbacks(watchdog)
         if (txActive) abortTx()
         receiver.stop()
     }
 
     override fun onResume() {
         super.onResume()
+        paused = false
         if (wantReceive && hasCam()) beginReceive()
     }
 
@@ -202,8 +210,25 @@ class MainActivity : Activity(), Receiver.Callback {
         vbox.addView(statusView, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START))
         zoomBar = SeekBar(this)
         zoomBar.max = 100
-        zoomBar.progressTintList = ColorStateList.valueOf(Color.rgb(140, 20, 20))
-        zoomBar.thumbTintList = ColorStateList.valueOf(Color.rgb(160, 30, 30))
+        val trackBg = GradientDrawable()
+        trackBg.setColor(Color.rgb(55, 22, 22))
+        trackBg.cornerRadius = dp(7).toFloat()
+        trackBg.setSize(10, dp(14))
+        val trackFg = GradientDrawable()
+        trackFg.setColor(Color.rgb(175, 35, 35))
+        trackFg.cornerRadius = dp(7).toFloat()
+        trackFg.setSize(10, dp(14))
+        val layers = LayerDrawable(arrayOf<Drawable>(trackBg, ClipDrawable(trackFg, Gravity.START, ClipDrawable.HORIZONTAL)))
+        layers.setId(0, android.R.id.background)
+        layers.setId(1, android.R.id.progress)
+        zoomBar.progressDrawable = layers
+        val thumb = GradientDrawable()
+        thumb.shape = GradientDrawable.OVAL
+        thumb.setColor(Color.rgb(230, 50, 50))
+        thumb.setSize(dp(36), dp(36))
+        zoomBar.thumb = thumb
+        zoomBar.splitTrack = false
+        zoomBar.setPadding(dp(18), 0, dp(18), 0)
         zoomBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                 val mz = Math.max(receiver.maxZoom, 1f)
@@ -212,7 +237,19 @@ class MainActivity : Activity(), Receiver.Callback {
             override fun onStartTrackingTouch(s: SeekBar?) {}
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
-        vbox.addView(zoomBar, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        val zoomRow = LinearLayout(this)
+        zoomRow.orientation = LinearLayout.HORIZONTAL
+        zoomRow.gravity = Gravity.CENTER_VERTICAL
+        zoomRow.setBackgroundColor(Color.argb(150, 0, 0, 0))
+        zoomRow.setPadding(dp(10), dp(4), dp(10), dp(4))
+        val zoomLabel = TextView(this)
+        zoomLabel.text = "ZOOM"
+        zoomLabel.setTextColor(Color.rgb(175, 40, 40))
+        zoomLabel.textSize = 13f
+        zoomLabel.typeface = Typeface.DEFAULT_BOLD
+        zoomRow.addView(zoomLabel, LinearLayout.LayoutParams(-2, -2))
+        zoomRow.addView(zoomBar, LinearLayout.LayoutParams(0, dp(48), 1f))
+        vbox.addView(zoomRow, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         val vlp = LinearLayout.LayoutParams(-1, 0, 1f)
         vlp.topMargin = dp(4)
         vlp.bottomMargin = dp(8)
@@ -222,8 +259,6 @@ class MainActivity : Activity(), Receiver.Callback {
         panelWrap = FrameLayout(this)
         panel = LinearLayout(this)
         panel.orientation = LinearLayout.VERTICAL
-        panel.isClickable = true
-        panel.setOnClickListener { toggleInput() }
 
         val strip = LinearLayout(this)
         strip.orientation = LinearLayout.HORIZONTAL
@@ -317,17 +352,6 @@ class MainActivity : Activity(), Receiver.Callback {
         return t
     }
 
-    private fun toggleInput() {
-        if (input.visibility == View.VISIBLE) {
-            hideKb()
-            input.visibility = View.INVISIBLE
-            estView.visibility = View.INVISIBLE
-        } else {
-            input.visibility = View.VISIBLE
-            estView.visibility = View.VISIBLE
-        }
-    }
-
     private fun dropCurtain() {
         hideKb()
         if (curtainDown) return
@@ -409,6 +433,7 @@ class MainActivity : Activity(), Receiver.Callback {
         } else {
             txActive = false
             stopView.visibility = View.GONE
+            liftCurtain()
         }
     }
 
@@ -436,12 +461,38 @@ class MainActivity : Activity(), Receiver.Callback {
         }
         if (txActive) abortTx()
         dropCurtain()
-        ui.postDelayed({ beginReceive() }, 300)
+        beginReceive()
+    }
+
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (!wantReceive || txActive || paused) return
+            if (receiver.framesSeen > 0L) {
+                rxRetries = 0
+                return
+            }
+            if (rxRetries >= 3) {
+                statusView.text = "camera did not start - tap RECEIVE again"
+                return
+            }
+            rxRetries++
+            receiver.stop()
+            ui.postDelayed({
+                if (wantReceive && !txActive && !paused) {
+                    receiver.start()
+                    ui.postDelayed(this, 2500)
+                }
+            }, 400)
+        }
     }
 
     private fun beginReceive() {
         wantReceive = true
+        rxRetries = 0
+        statusView.text = "starting camera..."
         receiver.start()
+        ui.removeCallbacks(watchdog)
+        ui.postDelayed(watchdog, 2500)
     }
 
     private fun stopRx() {

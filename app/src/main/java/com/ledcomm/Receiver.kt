@@ -52,6 +52,7 @@ class Receiver(private val ctx: Context, private val cb: Callback) {
     private var chars: CameraCharacteristics? = null
 
     @Volatile var running = false
+    @Volatile var framesSeen = 0L
     @Volatile var maxZoom = 1f
     @Volatile private var zoom = 1f
     @Volatile private var aeLocked = false
@@ -91,7 +92,9 @@ class Receiver(private val ctx: Context, private val cb: Callback) {
     @SuppressLint("MissingPermission")
     fun start() {
         if (running) return
+        if (thread != null) stop()
         running = true
+        framesSeen = 0L
         frames.clear()
         tracked = -1
         frameCount = 0
@@ -284,6 +287,7 @@ class Receiver(private val ctx: Context, private val cb: Callback) {
     // ---------------------------------------------------------------- frame processing
 
     private fun process(img: Image) {
+        framesSeen++
         val plane = img.planes[0]
         val w = img.width
         val h = img.height
