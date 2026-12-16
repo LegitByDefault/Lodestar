@@ -110,13 +110,12 @@ class MainActivity : Activity(), Receiver.Callback {
     private lateinit var input: EditText
     private lateinit var estView: TextView
     private lateinit var stopView: TextView
-    private lateinit var rxBtn: TextView
 
     private val ui = Handler(Looper.getMainLooper())
     private var curtainDown = false
     private var txActive = false
     private var wantReceive = false
-    private var pendingReceive = false
+    private var askedCam = false
     private var lastTx: BooleanArray? = null
     private var repeatRunnable: Runnable? = null
     private var paused = false
@@ -176,7 +175,7 @@ class MainActivity : Activity(), Receiver.Callback {
     override fun onResume() {
         super.onResume()
         paused = false
-        if (wantReceive && hasCam()) beginReceive()
+        if (!txActive) startCameraFlow()
     }
 
     // ------------------------------------------------------------------ UI
@@ -310,12 +309,8 @@ class MainActivity : Activity(), Receiver.Callback {
 
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        rxBtn = bigButton("RECEIVE") { doReceive() }
         val tx = bigButton("TRANSMIT") { doTransmit() }
-        val l1 = LinearLayout.LayoutParams(0, dp(56), 1f)
-        l1.rightMargin = dp(6)
-        row.addView(rxBtn, l1)
-        row.addView(tx, LinearLayout.LayoutParams(0, dp(56), 1f))
+        row.addView(tx, LinearLayout.LayoutParams(-1, dp(56)))
         val rlp = LinearLayout.LayoutParams(-1, -2)
         rlp.topMargin = dp(6)
         panel.addView(row, rlp)
@@ -454,13 +449,15 @@ class MainActivity : Activity(), Receiver.Callback {
 
     // ------------------------------------------------------------------ receive
 
-    private fun doReceive() {
+    /** The camera runs whenever the app is open, except while transmitting. */
+    private fun startCameraFlow() {
         if (!hasCam()) {
-            pendingReceive = true
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), 7)
+            if (!askedCam) {
+                askedCam = true
+                requestPermissions(arrayOf(Manifest.permission.CAMERA), 7)
+            }
             return
         }
-        if (txActive) abortTx()
         beginReceive()
     }
 
@@ -472,7 +469,7 @@ class MainActivity : Activity(), Receiver.Callback {
                 return
             }
             if (rxRetries >= 3) {
-                statusView.text = "camera did not start - tap RECEIVE again"
+                statusView.text = "camera did not start - close and reopen the app"
                 return
             }
             rxRetries++
@@ -490,8 +487,6 @@ class MainActivity : Activity(), Receiver.Callback {
         wantReceive = true
         rxRetries = 0
         statusView.text = "starting camera..."
-        rxBtn.text = "RECEIVING"
-        rxBtn.setTextColor(Color.rgb(200, 50, 50))
         receiver.start()
         ui.removeCallbacks(watchdog)
         ui.postDelayed(watchdog, 2500)
@@ -501,20 +496,14 @@ class MainActivity : Activity(), Receiver.Callback {
         receiver.stop()
         viewer.setFrame(null, -1f, -1f, false)
         statusView.text = ""
-        rxBtn.text = "RECEIVE"
-        rxBtn.setTextColor(Color.rgb(176, 176, 176))
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 7) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (pendingReceive) {
-                    pendingReceive = false
-                    doReceive()
-                }
+                if (!txActive && !paused) beginReceive()
             } else {
-                pendingReceive = false
                 toast("camera permission is needed to receive")
             }
         }

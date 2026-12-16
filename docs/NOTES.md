@@ -17,9 +17,9 @@ Bit periods: Slow 133 ms, Normal 100, Fast 75 (camera at 30 fps needs about 2.5+
 Dictionary order is part of the protocol. Do not reorder or remove words; only append, and bump the format version if old and new phones must interoperate.
 
 ## UI behaviour (as requested by the owner)
-- Black screen, off-black input box, RECEIVE and TRANSMIT buttons, small ID / QUICK / MIC / LOG / SET strip.
+- Black screen, off-black input box, a full-width TRANSMIT button, small ID / QUICK / MIC / LOG / SET strip.
 - TRANSMIT drops a black curtain over the control panel; the camera viewer (thin red frame), zoom bar and incoming message line stay visible. Tap the curtain to lift it.
-- RECEIVE only turns the camera on in the viewer. No curtain, the main screen stays as is. The button reads RECEIVING (red) while the camera is live.
+- There is no RECEIVE button. The camera starts when the app opens (permission prompt on first launch), runs the whole time except while transmitting, and stops when the app is left. TRANSMIT is full width.
 - During transmit the camera is closed and the torch blinks; after a one-shot transmission the curtain lifts automatically and the camera starts receiving. With Repeat on, the curtain stays down until STOP.
 - The input box does not hide when the background is tapped (removed on request).
 - Screen dims to minimum brightness on open (setting), stays awake.
