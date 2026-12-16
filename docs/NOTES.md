@@ -33,3 +33,7 @@ Dictionary order is part of the protocol. Do not reorder or remove words; only a
 ## Build and release
 Push to `main` -> Actions builds `Lodestar.apk` -> uploaded as artifact `Lodestar-apk` and attached to a GitHub Release `build-N`. Latest APK always at `releases/latest/download/Lodestar.apk`.
 Debug-signed only (fine for sideloading). Never commit tokens or passwords to this repo.
+
+## Signing
+Builds are signed with `app/lodestar-debug.jks` (alias androiddebugkey, password android), committed on purpose. Without a fixed key every GitHub run signs with a new random key and Android refuses to install a build over the previous one. This is a debug-grade key: fine for sideloading, not for the Play Store. versionCode = GitHub run number so it always increases.
+The first build signed with this key (build 6 or later) cannot update builds made before it; uninstall the old app once.
