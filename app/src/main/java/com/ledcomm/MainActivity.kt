@@ -204,9 +204,11 @@ class MainActivity : Activity(), Receiver.Callback {
         viewer.setOnClickListener { receiver.remeter() }
         vbox.addView(viewer, FrameLayout.LayoutParams(-1, -1))
         statusView = TextView(this)
-        statusView.setTextColor(Color.rgb(140, 30, 30))
-        statusView.textSize = 11f
-        statusView.setPadding(dp(8), dp(4), dp(8), dp(4))
+        statusView.setTextColor(Color.rgb(215, 50, 50))
+        statusView.textSize = 17f
+        statusView.typeface = Typeface.DEFAULT_BOLD
+        statusView.setBackgroundColor(Color.argb(150, 0, 0, 0))
+        statusView.setPadding(dp(10), dp(6), dp(10), dp(6))
         vbox.addView(statusView, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START))
         zoomBar = SeekBar(this)
         zoomBar.max = 100
